@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>vendeing</title>
+        <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    </head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+            /* NOTE: perspective/transform-style removed from body on purpose —
+               see #cont below for why. */
+        }
+
+        /* Animated background mesh */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(120, 219, 255, 0.2) 0%, transparent 50%);
+            animation: bgPulse 8s ease-in-out infinite;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        #cont {
+            display: flex;
+            gap: 60px;
+            padding: 40px;
+            align-items: flex-start;
+            justify-content: center;
+            flex-wrap: wrap;
+            /* perspective now lives here instead of on <body>. Having it on
+               body created a 3D rendering context that ancestors of the
+               position:fixed background mesh (body::before) got pulled into,
+               which made "fixed" behave like "absolute" and caused it to
+               jump/flicker whenever you scrolled. Scoping it to #cont keeps
+               the 3D tilt effect on the machine/panel without touching the
+               fixed background. */
+            perspective: 1500px;
+        }
+
+        /* Vending Machine Frame - 3D */
+        #cont > div:first-child {
+            background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: 
+                0 25px 50px rgba(0,0,0,0.5),
+                0 0 0 1px rgba(255,255,255,0.1),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            transform-style: preserve-3d;
+            transform: rotateY(-5deg);
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            border: 2px solid rgba(255,255,255,0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #cont > div:first-child::before {
+            content: 'VENDING MACHINE';
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            letter-spacing: 8px;
+            color: rgba(255,255,255,0.3);
+            text-shadow: 0 0 10px rgba(255,255,255,0.2);
+        }
+
+        #cont > div:first-child:hover {
+            transform: rotateY(0deg) rotateX(2deg);
+        }
+
+        /* Product Rows */
+        #bingo-potato, #bingo-tedhe-medhe, #lasy, #chocolate, #cake {
+            display: flex;
+            text-align: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            transform-style: preserve-3d;
+        }
+
+        /* 3D Product Cards */
+        #bingo-potato > div, #bingo-tedhe-medhe > div, 
+        #lasy > div, #chocolate > div, #cake > div {
+            background: linear-gradient(145deg, #2a2a4a 0%, #1f1f3a 100%);
+            border-radius: 20px;
+            padding: 15px;
+            width: 140px;
+            transform-style: preserve-3d;
+            transform: translateZ(0);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 
+                0 10px 30px rgba(0,0,0,0.3),
+                0 0 0 1px rgba(255,255,255,0.05),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            will-change: transform;
+        }
+
+        /* Floating animation */
+        #bingo-potato > div { animation: float 3s ease-in-out infinite; }
+        #bingo-tedhe-medhe > div { animation: float 3.5s ease-in-out infinite 0.2s; }
+        #lasy > div { animation: float 4s ease-in-out infinite 0.4s; }
+        #cake > div { animation: float 3.2s ease-in-out infinite 0.6s; }
+        #chocolate > div { animation: float 3.8s ease-in-out infinite 0.8s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateZ(0) translateY(0); }
+            50% { transform: translateZ(20px) translateY(-8px); }
+        }
+
+        /* Card hover - 3D lift */
+        #bingo-potato > div:hover, #bingo-tedhe-medhe > div:hover,
+        #lasy > div:hover, #chocolate > div:hover, #cake > div:hover {
+            transform: translateZ(40px) rotateX(-5deg) rotateY(5deg) scale(1.05);
+            box-shadow: 
+                0 30px 60px rgba(0,0,0,0.4),
+                0 0 30px rgba(120, 119, 198, 0.3),
+                0 0 0 1px rgba(255,255,255,0.2);
+            z-index: 10;
+        }
+
+        /* Glowing border on hover */
+        #bingo-potato > div::after, #bingo-tedhe-medhe > div::after,
+        #lasy > div::after, #chocolate > div::after, #cake > div::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 22px;
+            background: linear-gradient(45deg, #ff00cc, #3333ff, #00ccff, #ff00cc);
+            background-size: 400% 400%;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.4s;
+            animation: gradientRotate 3s linear infinite;
+        }
+
+        @keyframes gradientRotate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        #bingo-potato > div:hover::after, #bingo-tedhe-medhe > div:hover::after,
+        #lasy > div:hover::after, #chocolate > div:hover::after, #cake > div:hover::after {
+            opacity: 1;
+        }
+
+        img {
+            width: 100px;
+            height: 100px;
+            border-radius: 12px;
+            object-fit: cover;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: transform 0.3s;
+        }
+
+        #bingo-potato > div:hover img, #bingo-tedhe-medhe > div:hover img,
+        #lasy > div:hover img, #chocolate > div:hover img, #cake > div:hover img {
+            transform: scale(1.1) translateZ(20px);
+        }
+
+        h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            margin-top: 10px;
+            color: #e0e0ff;
+            text-shadow: 0 0 10px rgba(224, 224, 255, 0.5);
+            letter-spacing: 2px;
+        }
+
+        /* Control Panel - Glassmorphism */
+        #bts {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 
+                0 25px 50px rgba(0,0,0,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            transform-style: preserve-3d;
+            transform: rotateY(5deg);
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            min-width: 350px;
+        }
+
+        #bts:hover {
+            transform: rotateY(0deg);
+        }
+
+        /* 3D Buttons */
+        button {
+            width: 150px;
+            height: 50px;
+            font-size: 20px;
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            letter-spacing: 2px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: translateZ(0);
+            transition: all 0.15s;
+            box-shadow: 
+                0 8px 0 #4a3f8c,
+                0 15px 30px rgba(0,0,0,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.2);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            margin: 5px;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 12px;
+            background: linear-gradient(145deg, rgba(255,255,255,0.2), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        button:hover {
+            transform: translateZ(10px) translateY(-2px);
+            box-shadow: 
+                0 12px 0 #4a3f8c,
+                0 20px 40px rgba(102, 126, 234, 0.4),
+                inset 0 1px 0 rgba(255,255,255,0.3);
+        }
+
+        button:hover::before {
+            opacity: 1;
+        }
+
+        button:active {
+            transform: translateZ(0) translateY(8px);
+            box-shadow: 
+                0 0 0 #4a3f8c,
+                0 5px 10px rgba(0,0,0,0.3),
+                inset 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* Special styling for conform button */
+        button[onclick="conform()"] {
+            background: linear-gradient(145deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 
+                0 8px 0 #c44569,
+                0 15px 30px rgba(0,0,0,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.2);
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button[onclick="conform()"]:hover {
+            box-shadow: 
+                0 12px 0 #c44569,
+                0 20px 40px rgba(245, 87, 108, 0.4),
+                inset 0 1px 0 rgba(255,255,255,0.3);
+        }
+
+        button[onclick="conform()"]:active {
+            box-shadow: 
+                0 0 0 #c44569,
+                0 5px 10px rgba(0,0,0,0.3),
+                inset 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* Quantity Input Styling */
+        #qu {
+            background: rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: #fff;
+            font-family: 'Orbitron', monospace;
+            padding: 8px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        #qu:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        td {
+            padding: 8px;
+            color: #e0e0ff;
+        }
+
+        /* Receipt Table */
+        #vls {
+            margin-top: 20px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        #vls tr:first-child td {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            letter-spacing: 1px;
+            color: #a0a0ff;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            padding-bottom: 12px;
+        }
+
+        #vls tr:not(:first-child) {
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #vls tr:not(:first-child) td {
+            font-size: 16px;
+        }
+
+        #vls tr:last-child {
+            background: linear-gradient(90deg, rgba(102, 126, 234, 0.2), rgba(245, 87, 108, 0.2));
+            font-weight: 700;
+        }
+
+        #vls tr:last-child td {
+            font-family: 'Orbitron', monospace;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px) translateZ(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) translateZ(0);
+            }
+        }
+
+        /* Quantity label */
+        td[style*="font-size: 24px"] {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px !important;
+            color: #a0a0ff;
+            letter-spacing: 1px;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #667eea, #764ba2);
+            border-radius: 4px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            #cont {
+                flex-direction: column;
+                align-items: center;
+            }
+            #cont > div:first-child, #bts {
+                transform: rotateY(0);
+            }
+        }
+    </style>
+    <body>
+        <div id="cont">
+            <div>
+                <div id="bingo-potato">
+                    <div id="A1">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToFcz3DjGbinAAGlz87mxy7bJvzgn-EfsNcffqph0vuQ&s=10">
+                        <h1>A1</h1>
+                    </div>
+                    <div id="A2">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6NV0hOFgijJzfsab3ZOXQu5fSMHtbCYhzym1WBbzfUg&s">
+                        <h1>A2</h1>
+                    </div>
+                    <div id="A3">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR8pAxsVCCYq9RZrvgrhs6icGnXxshkG4zlhQN6e6jf7w&s=10">
+                        <h1>A3</h1>
+                    </div>
+                </div>
+                <div id="bingo-tedhe-medhe">
+                    <div id="B1">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTo31aDUAbtkaVZ1xnjrFSw_TJS76FGTYLp-WpKwiYuGw&s">
+                        <h1>B1</h1>
+                    </div>
+                    <div id="B2">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRJZnp3_-CY2dkr-vmWOcoC6MnxNnb_pWrE_BfURU2vpQ&s=10">
+                        <h1>B2</h1>
+                    </div>
+                    <div id="B3">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNKj-7R5I8Cu9WwpTltkmfP1w1uzLEugVHYN_VBaVwDA&s=10">
+                        <h1>B3</h1>
+                    </div>
+                </div>
+                <div id="lasy">
+                    <div id="C1">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUkCAwJtNwJSwuGshvYfuQ0Y6lUIRoYgdmoDgRbHWazA&s=10">
+                        <h1>C1</h1>
+                    </div>
+                    <div id="C2">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSxZ7TVAwudhXAY2WnySW53-oaQ1cBn5tkJSCo4anPStQ&s">
+                        <h1>C2</h1>
+                    </div>
+                    <div id="c3">
+                        <img src="https://image-cdn.ubuy.com/lay-s-limon-potato-chips-party-size/400_400_100/69834ffec31196c05a0073a8.jpg">
+                        <h1>C3</h1>
+                    </div>
+                </div>
+                <div id="cake">
+                    <div id="D1">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbsnzyWuxyQskfSVURLqDFOQ28_drZTOAZ6-vnhKsd5w&s">
+                        <h1>D1</h1>
+                    </div>
+                    <div id="D2">
+                        <img src="https://frugivore-bucket.s3.amazonaws.com/media/package/img_one/2020-09-03/Britannia_Gobbles_Orange.jpg">
+                        <h1>D2</h1>
+                    </div>
+                    <div id="D3">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQQjPfws0DUtMK9YX9HMFJMhzZgYuBbE2AQ33Le1bMr0w&s=10">
+                        <h1>D3</h1>
+                    </div>
+                </div>
+                <div id="chocolate">
+                    <div id="E1">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTHMPfmJY7_kU4EKfwKJLDnpFmcMpj8gh_Rz4uOgVZWOw&s=10">
+                        <h1>E1</h1>
+                    </div>
+                    <div id="E2">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRzb-XAsnwHKKYfPHvHSLz9LGxdUvqco-mhMh5s1ekXew&s=10">
+                        <h1>E2</h1>
+                    </div>
+                    <div id="E3">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSngF-gL2Yu7B9HdP65Dk7fq4Y2oM220GIVWKELTskO-Q&s=10">
+                        <h1>E3</h1>
+                    </div>
+
+                </div>
+        </div>
+        <div id="bts">
+                <table>
+                    <tr>
+                        <td><button onclick="a1()">A1</button></td>
+                        <td><button onclick="a2()">A2</button></td>
+                        <td><button onclick="a3()">A3</button></td>
+                    </tr>
+                    <tr>
+                        <td><button onclick="b1()">B1</button></td>
+                        <td><button onclick="b2()">B2</button></td>
+                        <td><button onclick="b3()">B3</button></td>
+                    </tr>
+                    <tr>
+                        <td><button onclick="c1()">C1</button></td>
+                        <td><button onclick="c2()">C2</button></td>
+                        <td><button onclick="c3()">C3</button></td>
+                    </tr>
+                    <tr>
+                        <td><button onclick="d1()">D1</button></td>
+                        <td><button onclick="d2()">D2</button></td>
+                        <td><button onclick="d3()">D3</button></td>
+                    </tr>
+                    <tr>
+                        <td><button onclick="e1()">E1</button></td>
+                        <td><button onclick="e2()">E2</button></td>
+                        <td><button onclick="e3()">E3</button></td>
+                    </tr>  
+                </table>
+                <div id="qun">
+                    <table>
+                        <tr id="ins">
+                            
+                        </tr>
+                        <tr>
+                            <td style="font-size: 24px;">quantity:</td>
+                            <td><input type="number" min="1" value="1" style="font-size: 24px;width: 100px;" id="qu"></td>
+                        </tr>
+                        <tr>
+                            <td><button onclick="conform()">conform</button></td>
+                        </tr>
+                    </table>
+                    <table id="vls">
+                        <tr>
+                            <td>name</td>
+                            <td>quantity</td>
+                            <td>price</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </body>
+    <script>
+        let x=[]
+        function a1()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*20
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>red bingo</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+            
+        }
+        function a2()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*20
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>green bingo</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+            
+        }
+        function a3()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*20
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>yellow bingo</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+    
+        }
+        function b1()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*20
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>red-tedhe-medhe</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)        
+        }
+
+        function b2()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*20
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>green-tedhe-medhe</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+            
+        }
+        function b3()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*20
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>orange-tedhe-medhe</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+        
+        function c1()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*20
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>lasy-light-green</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+        function c2()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*20
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>lasy-light-green</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+        function c3()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*20
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>lasy-light-green</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+
+        function d1()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*30
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>cake-rose</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+
+        function d2()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*30
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>cake-orange</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+        function d3()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*30
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>cake-black</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+        
+        function e1()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*40
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>chocolate-Crispello </td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+
+        function e2()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*40
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>Cadbury Bournville Fruit</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+
+        function e3()
+        {
+            a=document.getElementById("qu")
+            q=a.value
+            c=q*40
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>Amul-Dark</td> <td>${q}</td>  <td>${c}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+            g=document.getElementById("qu")
+            g.value=1
+            x.push(c)
+        }
+        function conform()
+        {
+            f=x.length
+            total=0
+            for(i=0;i<f;i++)
+            {
+                total=total+x[i]
+            }
+            console.log(total)
+            b=document.createElement("tr")
+            b.innerHTML+=`<td>total-amount: </td> <td>${total}</td>`
+            f=document.getElementById("vls")
+            f.appendChild(b)
+        }
+        
+    </script>
+</html>
